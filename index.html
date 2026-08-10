@@ -308,13 +308,13 @@
     <div class="pill" onclick="backToSelect()">打刻画面へ戻る</div>
   </div>
   <div class="tabs">
-    <div class="tab on" data-p="emp" onclick="admTab('emp')">従業員</div>
-    <div class="tab" data-p="rec" onclick="admTab('rec')">打刻記録</div>
+    <div class="tab on" data-p="rec" onclick="admTab('rec')">打刻記録</div>
+    <div class="tab" data-p="emp" onclick="admTab('emp')">従業員</div>
     <div class="tab" data-p="set" onclick="admTab('set')">設定</div>
   </div>
   <div class="adm-body">
-    <div id="pane-emp" class="apane on"></div>
-    <div id="pane-rec" class="apane"></div>
+    <div id="pane-rec" class="apane on"></div>
+    <div id="pane-emp" class="apane"></div>
     <div id="pane-set" class="apane"></div>
   </div>
 </div>
@@ -330,7 +330,7 @@
    GARDENS タイムカード  (単一ファイル / localStorage + Firebase同期)
    ============================================================ */
 const KEY='gardensTimecard_v1';
-const APP_VERSION='2026-07-31-2';   // ★デプロイのたびに version.json と同じ値へ上げる（開きっぱなし端末の自動更新用）
+const APP_VERSION='2026-07-31-3';   // ★デプロイのたびに version.json と同じ値へ上げる（開きっぱなし端末の自動更新用）
 const WD=['日','月','火','水','木','金','土'];
 const AV_COLORS=['#5aa85f','#4a90d9','#ef8f3a','#c0603f','#8e7cc3','#d9a441','#5bb8b0','#c25b8e'];
 const TYPES=['出勤','退勤','休憩開始','休憩戻り'];
@@ -703,7 +703,7 @@ function openAdminGate(){
   askPassword('管理画面：パスワードを入力',store.admin_pass,openAdmin);
 }
 function openAdmin(){ document.getElementById('screen-select').classList.remove('on');
-  document.getElementById('screen-admin').classList.add('on'); admTab('emp'); }
+  document.getElementById('screen-admin').classList.add('on'); admTab('rec'); }
 function backToSelect(){ document.getElementById('screen-admin').classList.remove('on');
   document.getElementById('screen-select').classList.add('on'); renderMembers(); }
 function admTab(p){

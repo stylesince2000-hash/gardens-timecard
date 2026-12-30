@@ -151,8 +151,8 @@
   .abtn#breakBtn.onbreak{background:var(--g-blue);color:#fff;}
   .abtn:disabled{opacity:.4;cursor:default;box-shadow:none;}
   .p-today{margin-top:14px;padding:10px 12px;background:#f4ecd6;border-radius:12px;color:var(--ink);font-size:15px;}
-  #pRecords{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:6px 12px;
-    margin-top:6px;max-height:18vh;overflow:auto;font-variant-numeric:tabular-nums;}
+  #pRecords{display:grid;grid-template-columns:1fr;gap:4px;
+    margin-top:6px;max-height:min(26vh,180px);overflow:auto;font-variant-numeric:tabular-nums;}
   #pRecords div{display:flex;gap:8px;align-items:center;}
   .subrow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;}
   .sbtn{padding:13px 4px;border-radius:10px;border:1px solid #cdbb92;background:#efe7d2;
@@ -352,7 +352,7 @@
    GARDENS タイムカード  (単一ファイル / localStorage + Firebase同期)
    ============================================================ */
 const KEY='gardensTimecard_v1';
-const APP_VERSION='2026-12-30-2';   // ★デプロイのたびに version.json と同じ値へ上げる（開きっぱなし端末の自動更新用）
+const APP_VERSION='2026-12-30-3';   // ★デプロイのたびに version.json と同じ値へ上げる（開きっぱなし端末の自動更新用）
 const DEFAULT_NOTICE='確定申告に使う、保険会社から届いたハガキを持ってきてくださいね。';
 const WD=['日','月','火','水','木','金','土'];
 const AV_COLORS=['#5aa85f','#4a90d9','#ef8f3a','#c0603f','#8e7cc3','#d9a441','#5bb8b0','#c25b8e'];
@@ -613,7 +613,11 @@ function renderMembers(){
 }
 
 /* ============ 打刻モーダル ============ */
+let punchCloseTimer;
+function cancelPunchClose(){ clearTimeout(punchCloseTimer); }
+document.getElementById('modal-punch').addEventListener('pointerdown',cancelPunchClose);
 function openPunch(id){
+  cancelPunchClose();
   const e=store.employees.find(x=>x.id===id); if(!e)return;
   curEmp=e; showPunch();
 }
@@ -700,7 +704,8 @@ function punch(type){
   refreshPunchUI();
   const t=new Date();
   toast(`${curEmp.name} さん  ${type}  ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`);
-  if(type==='退勤'||type==='出勤'){ setTimeout(()=>{ closeModal('modal-punch'); renderMembers(); },900); }
+  cancelPunchClose();
+  if(type==='退勤'||type==='出勤'){ punchCloseTimer=setTimeout(()=>{ closeModal('modal-punch'); renderMembers(); },900); }
   else renderMembers();
 }
 
@@ -1061,7 +1066,7 @@ function wipeRecords(){ confirmBox('すべての打刻記録を削除します�
 /* ============ 汎用UI ============ */
 function openModal(id){ document.getElementById(id).classList.add('on'); }
 function closeModal(id){ document.getElementById(id).classList.remove('on'); }
-function gen(html){ document.getElementById('genBody').innerHTML=html; openModal('modal-generic'); }
+function gen(html){ cancelPunchClose(); document.getElementById('genBody').innerHTML=html; openModal('modal-generic'); }
 function confirmBox(msg,ok){
   gen(`<h3 style="margin-top:0">確認</h3><p style="font-size:16px;line-height:1.6">${msg}</p>
     <div style="text-align:right"><button class="mini" onclick="closeModal('modal-generic')">キャンセル</button>
@@ -1125,7 +1130,10 @@ async function checkVersion(){
     const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});
     if(!r.ok) return;
     const j=await r.json();
-    if(j&&j.v&&j.v!==APP_VERSION){
+    // 操作中の画面を閉じない。取得中に個人画面を開いた場合も次回まで待つ。
+    if(document.hidden || document.querySelector('.modal.on') ||
+       !document.getElementById('screen-select').classList.contains('on')) return;
+    if(j&&j.v&&j.v!==APP_VERSION && new URLSearchParams(location.search).get('v')!==j.v){
       location.replace(location.pathname+'?v='+encodeURIComponent(j.v));  // キャッシュを確実に回避して最新取得
     }
   }catch(e){}

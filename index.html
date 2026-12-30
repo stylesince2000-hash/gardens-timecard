@@ -150,6 +150,10 @@
   .abtn.warn{background:var(--brown2);color:#fff;}
   .abtn#breakBtn.onbreak{background:var(--g-blue);color:#fff;}
   .abtn:disabled{opacity:.4;cursor:default;box-shadow:none;}
+  .p-today{margin-top:14px;padding:10px 12px;background:#f4ecd6;border-radius:12px;color:var(--ink);font-size:15px;}
+  #pRecords{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:6px 12px;
+    margin-top:6px;max-height:18vh;overflow:auto;font-variant-numeric:tabular-nums;}
+  #pRecords div{display:flex;gap:8px;align-items:center;}
   .subrow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;}
   .sbtn{padding:13px 4px;border-radius:10px;border:1px solid #cdbb92;background:#efe7d2;
     font-size:15px;font-weight:700;color:var(--ink);cursor:pointer;}
@@ -297,6 +301,10 @@
         <button class="abtn primary" id="workBtn" onclick="punchWork()">出勤</button>
         <button class="abtn" id="breakBtn" onclick="punchBreak()">休憩開始</button>
       </div>
+      <section class="p-today">
+        <strong>今日の勤怠履歴</strong>
+        <div id="pRecords" aria-live="polite"></div>
+      </section>
       <div class="subrow">
         <button class="sbtn" onclick="openEdit()">編集</button>
         <button class="sbtn" onclick="openHistory()">勤怠履歴</button>
@@ -344,7 +352,7 @@
    GARDENS タイムカード  (単一ファイル / localStorage + Firebase同期)
    ============================================================ */
 const KEY='gardensTimecard_v1';
-const APP_VERSION='2026-12-25-1';   // ★デプロイのたびに version.json と同じ値へ上げる（開きっぱなし端末の自動更新用）
+const APP_VERSION='2026-12-30-1';   // ★デプロイのたびに version.json と同じ値へ上げる（開きっぱなし端末の自動更新用）
 const DEFAULT_NOTICE='確定申告に使う、保険会社から届いたハガキを持ってきてくださいね。';
 const WD=['日','月','火','水','木','金','土'];
 const AV_COLORS=['#5aa85f','#4a90d9','#ef8f3a','#c0603f','#8e7cc3','#d9a441','#5bb8b0','#c25b8e'];
@@ -464,6 +472,7 @@ function updateSyncBadge(){
   if(cs) cs.textContent=cloud.on?('☁ クラウド同期中（店舗ID: '+ROOM+'）'):'📱 この端末のみに保存（クラウド未接続）';
 }
 function renderAll(){
+  if(curEmp&&document.getElementById('modal-punch').classList.contains('on')) refreshPunchUI();
   renderMembers();
   if(document.getElementById('screen-admin').classList.contains('on')){
     const p=document.querySelector('.tab.on')?.dataset.p;
@@ -490,8 +499,12 @@ let _uidc=0;
 function uid(){ return 'x'+Date.now().toString(36)+(_uidc++).toString(36)+Math.random().toString(36).slice(2,6); }
 
 /* ---------- 時計 ---------- */
+let clockDay;
 function tick(){
   const d=new Date();
+  const day=d.toDateString();
+  if(clockDay && clockDay!==day) renderAll();
+  clockDay=day;
   const p=n=>String(n).padStart(2,'0');
   document.getElementById('clkDate').textContent=
     `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())}(${WD[d.getDay()]})`;
@@ -535,9 +548,11 @@ function weekRange(){ const d=new Date();d.setHours(0,0,0,0);const dow=(d.getDay
 function monthRange(){ const d=new Date();const s=new Date(d.getFullYear(),d.getMonth(),1).getTime();const e=new Date(d.getFullYear(),d.getMonth()+1,1).getTime();return[s,e]; }
 
 // 現在の状態
-function statusOf(empId){
+function todayRecords(empId){
   const[from,to]=todayRange();
-  const rs=recsOf(empId).filter(r=>r.t>=from&&r.t<to);
+  return recsOf(empId).filter(r=>r.t>=from&&r.t<to);
+}
+function statusOf(empId,rs=todayRecords(empId)){
   if(!rs.length) return '未出勤';
   const last=rs[rs.length-1].type;
   if(last==='退勤') return '退勤';
@@ -624,7 +639,13 @@ function ackMessage(){
   toast('メッセージを確認しました');
 }
 function refreshPunchUI(){
-  const st=statusOf(curEmp.id);
+  const records=todayRecords(curEmp.id);
+  const st=statusOf(curEmp.id,records);
+  const list=document.getElementById('pRecords');
+  list.innerHTML=records.reverse().map(r=>
+    `<div><b>${hm(r.t)}</b>${esc(r.type)}</div>`
+  ).join('')||'今日の打刻はありません';
+  list.scrollTop=0;
   const sd=document.getElementById('pStatus');
   sd.textContent=STATUS_LABEL[st];
   sd.className='p-status '+BADGE[st];

@@ -352,7 +352,7 @@
    GARDENS タイムカード  (単一ファイル / localStorage + Firebase同期)
    ============================================================ */
 const KEY='gardensTimecard_v1';
-const APP_VERSION='2026-12-30-1';   // ★デプロイのたびに version.json と同じ値へ上げる（開きっぱなし端末の自動更新用）
+const APP_VERSION='2026-12-30-2';   // ★デプロイのたびに version.json と同じ値へ上げる（開きっぱなし端末の自動更新用）
 const DEFAULT_NOTICE='確定申告に使う、保険会社から届いたハガキを持ってきてくださいね。';
 const WD=['日','月','火','水','木','金','土'];
 const AV_COLORS=['#5aa85f','#4a90d9','#ef8f3a','#c0603f','#8e7cc3','#d9a441','#5bb8b0','#c25b8e'];
@@ -642,7 +642,7 @@ function refreshPunchUI(){
   const records=todayRecords(curEmp.id);
   const st=statusOf(curEmp.id,records);
   const list=document.getElementById('pRecords');
-  list.innerHTML=records.reverse().map(r=>
+  list.innerHTML=records.map(r=>
     `<div><b>${hm(r.t)}</b>${esc(r.type)}</div>`
   ).join('')||'今日の打刻はありません';
   list.scrollTop=0;
@@ -718,13 +718,13 @@ function openEdit(){
   gen(empForm(e,true));
   bindSwatches();
 }
-let histMode='today';
-function openHistory(){ histMode='today'; showHistory(); }
+let histMode='month';
+function openHistory(){ histMode='month'; showHistory(); }
 function showHistory(){
   const e=curEmp; if(!e)return;
   const now=new Date();
   const [from,to] = histMode==='month' ? monthRange() : todayRange();
-  const rs=recsOf(e.id).filter(r=>r.t>=from&&r.t<to).sort((a,b)=>b.t-a.t);  // 新しい順
+  const rs=recsOf(e.id).filter(r=>r.t>=from&&r.t<to);  // recsOf の古い順を維持
   const rows=rs.map(r=>{
     const d=new Date(r.t);
     return `<tr><td class="num">${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})</td>
